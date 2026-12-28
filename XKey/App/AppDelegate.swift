@@ -1724,6 +1724,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func checkForUpdates() {
         debugWindowController?.logEvent("Manually checking for updates...")
+        guard updaterController != nil else {
+            ToggleHUDWindow.shared.showMessage(title: String(localized: "Bản build riêng, không tự cập nhật"), success: false)
+            return
+        }
         // Activate app to bring update dialog to front
         NSApp.activate(ignoringOtherApps: true)
         updaterController?.updater.checkForUpdates()
@@ -1736,6 +1740,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // Must be called on main thread
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
+            guard self.updaterController != nil else {
+                ToggleHUDWindow.shared.showMessage(title: String(localized: "Bản build riêng, không tự cập nhật"), success: false)
+                return
+            }
             
             // Activate app to bring update dialog to front
             NSApp.activate(ignoringOtherApps: true)
@@ -1760,6 +1768,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             self?.debugWindowController?.logEvent(message)
         }
         
+        // build_local.sh removes the feed: an official update would replace a local build.
+        guard Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") != nil else { return }
+
         // Initialize Sparkle updater controller with our delegate
         // This will automatically check for updates based on Info.plist settings:
         // - SUFeedURL: appcast feed URL

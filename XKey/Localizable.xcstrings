@@ -639,6 +639,22 @@
         }
       }
     },
+    "Bản build riêng, không tự cập nhật": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private build, no automatic updates"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自行构建的版本，不会自动更新"
+          }
+        }
+      }
+    },
     "Bản dịch": {
       "localizations": {
         "en": {
