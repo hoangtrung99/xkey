@@ -80,7 +80,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         presenter: SecureInputOverlay.shared,
         ownsPresentation: { !SystemSecureInputDetector.isXKeyIMSelectedInputSource },
         presentationEnabled: { [weak self] in
-            self?.statusBarManager?.viewModel.isVietnameseEnabled ?? false
+            self?.statusBarManager?.viewModel.showsVietnamese ?? false
         },
         onTransition: { [weak self] transition in
             guard let self else { return }
@@ -108,6 +108,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     /// macOS auto-restores IS) from overriding the engine state that entry already set correctly.
     /// Consumed (set to nil) after handleInputSourceChange reads it.
     private var smartSwitchHandledBundleId: String? = nil
+
+    /// What applyAppPolicy last ran on, so a late agent answer can refine it
+    private var lastAppContext: AppContext?
+    private lazy var terminalAgentDetector = TerminalAgentDetector { [weak self] in self?.terminalPaneChanged() }
     
     // MARK: - Initialization
 
@@ -510,6 +514,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
         statusBarManager?.viewModel.onToggleDebugWindow = { [weak self] in
             self?.toggleDebugWindowFromMenu()
+        }
+        statusBarManager?.viewModel.toggleTerminalPane = { [weak self] in
+            self?.toggleTerminalPane() ?? false
         }
         statusBarManager?.onCheckForUpdates = { [weak self] in
             self?.checkForUpdates()
@@ -1218,7 +1225,17 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                                     secureInputMonitor: secureInputMonitor)
 
         source.onAppContext = { [weak self] context in
-            self?.applyAppPolicy(context)
+            guard let self else { return }
+            // The popover makes XKey the front app, but its switch is for the pane behind it.
+            if context.bundleIdentifier == Bundle.main.bundleIdentifier,
+               self.terminalAgentDetector.pane != nil, self.statusBarManager?.isPopoverShown == true { return }
+            self.lastAppContext = context
+            let settings = SharedSettings.shared
+            let isTerminal = context.overlayName == nil && settings.terminalAgentDetectionEnabled
+                && settings.agentTerminals.contains { $0.bundleIdentifier == context.bundleIdentifier }
+            self.terminalAgentDetector.contextChanged(terminal: isTerminal ? context.bundleIdentifier : nil,
+                                                      windowTitle: context.windowTitle)
+            self.applyAppPolicy(context)
         }
 
         // Debug window stays in AppDelegate permanently — it's XKey.app UI.
@@ -1258,8 +1275,41 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         debugWindowController?.logEvent("App switch observer registered")
     }
 
+    /// The answer about a pane lands after the context it belongs to, as a refinement of it.
+    private func terminalPaneChanged() {
+        guard var context = lastAppContext else { return }
+        context.appliesSmartSwitch = false
+        applyAppPolicy(context)
+    }
+
+    /// In a listed terminal the pane decides, so a toggle corrects that pane and leaves the
+    /// state of the other apps alone.
+    private func toggleTerminalPane() -> Bool {
+        guard terminalAgentDetector.pane != nil,
+              let enabled = statusBarManager?.viewModel.policyOverride,
+              terminalAgentDetector.choose(!enabled) else { return false }
+        terminalPaneChanged()
+        return true
+    }
+
+    /// In a listed terminal the menu bar shows what typing does in the pane.
+    private func updatePolicyOverride() {
+        var override: Bool?
+        if terminalAgentDetector.pane != nil,
+           let handler = keyboardHandler, handler.inputSourceEnabled,
+           case .overrideVietnamese(let enabled) = handler.appPolicyDecision,
+           InputSourceManager.getCurrentInputSource().map(InputSourceManager.isXKeyInputSource) != true {
+            override = enabled
+        }
+        // Agents animate their title, and each frame of it ends up here.
+        guard let viewModel = statusBarManager?.viewModel, viewModel.policyOverride != override else { return }
+        viewModel.policyOverride = override
+    }
+
     private func applyAppPolicy(_ context: AppContext) {
         guard let handler = keyboardHandler else { return }
+        var context = context
+        context.terminalPane = terminalAgentDetector.userChoice.map { $0 ? .agent : .other } ?? terminalAgentDetector.pane
         // Only an entry reads the per-app map, and XKeyIM may have written it since.
         if context.appliesSmartSwitch {
             handler.engine.smartSwitchManager.loadFromPlist()
@@ -1313,6 +1363,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             statusBarManager?.viewModel.isVietnameseEnabled = enabled
             SharedSettings.shared.vietnameseEnabled = enabled
         }
+        updatePolicyOverride()
     }
 
     /// Input-source switching is a host side effect, so it stays outside the shared
@@ -1506,6 +1557,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private func handleInputSourceChange(source: InputSourceInfo,
                                          shouldEnable: Bool,
                                          isInitialSync: Bool = false) {
+        defer { updatePolicyOverride() }
         // Check if this is XKeyIM input source
         let isXKeyIM = InputSourceManager.isXKeyInputSource(source)
 
@@ -1838,9 +1890,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     ///
     /// Vietnamese state is observed rather than hooked at each call site: all eight paths
     /// that change it funnel through this @Published property. It also emits its current
-    /// value on subscribe, which performs the initial check.
+    /// value on subscribe, which performs the initial check. A terminal pane can override it.
     private func setupSecureInputMonitoring() {
-        secureInputCancellable = statusBarManager?.viewModel.$isVietnameseEnabled
+        guard let viewModel = statusBarManager?.viewModel else { return }
+        secureInputCancellable = viewModel.$isVietnameseEnabled
+            .combineLatest(viewModel.$policyOverride)
+            .map { $1 ?? $0 }
+            .removeDuplicates()
             .receive(on: DispatchQueue.main)
             .sink { [weak self] enabled in
                 if enabled {
@@ -1896,6 +1952,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             statusBarManager?.viewModel.isVietnameseEnabled = enabled
             keyboardHandler?.setVietnamese(enabled)
         case .deferToXKeyIM:
+            // XKeyIM takes the keys, and no context change will say that the terminal is gone.
+            terminalAgentDetector.contextChanged(terminal: nil, windowTitle: nil)
             reconcileMainEventTapOwnership()
             statusBarManager?.viewModel.isVietnameseEnabled = false
             keyboardHandler?.setVietnamese(false)

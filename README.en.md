@@ -19,6 +19,8 @@
 
 ---
 
+> **Fork.** This is a modified version (since December 2026) of [xmannv/xkey](https://github.com/xmannv/xkey) that adds [AI agent detection in the terminal](#12-ai-agents-in-the-terminal). The fork has no ready-made downloads: see [how to build it](#build-from-source). Homebrew and Releases below belong to the original, which does not have this feature.
+
 ## Introduction
 
 ### Why XKey?
@@ -242,7 +244,29 @@ Configuration: **Settings → Advanced → Per-app engine tuning**
 
 Note: If you use Google Docs/Sheets/Slides with a Vietnamese UI, the window titles appear as "Google Tài liệu", "Google Trang tính", "Google Trang trình bày". Add matching rules with the corresponding Title Pattern.
 
-### 12. Other features
+### 12. AI agents in the terminal
+
+In a terminal, commands need plain letters, but a chat with an AI agent needs Vietnamese. XKey looks at the program running in the pane you type in and decides:
+
+| The pane runs | Vietnamese |
+|---------------|------------|
+| Claude Code, Codex, OpenCode, Gemini, Cursor CLI, Copilot CLI, Amp, Droid, Kimi, Grok... | On |
+| Shell, vim and other programs | Off |
+| A program XKey cannot see, for example behind ssh | Window Title Rules decide; off when none matches |
+
+- **On by default**, so shells in the listed terminals always type without diacritics. Turn it off or edit the list in **Settings → Advanced → AI agents in the terminal**.
+- On the list: Terminal, iTerm2, Rex, Ghostty, cmux, tern, Warp, kitty, Alacritty, WezTerm. Add others with **Add terminal...**
+- In a terminal, the **on/off hotkey** changes only the program running in that pane: another program starts from its own default, and your choice is still there when you return to the first one. Other apps keep their state. The menu bar icon shows the state of the pane.
+- **Rex**: sessions on other machines are recognized too.
+- macOS asks for permission to control Terminal, iTerm2, Ghostty and Rex. XKey only asks the terminal which tab is in front; it does not read the text on the screen. If you refuse, Rex is left with Window Title Rules and the hotkey (one state for all its panes), and the other terminals keep working.
+- XKey looks at the names of the running programs. In Rex it also reads tab names, titles and the status that programs report to Rex, including for sessions on other machines. XKey neither stores this information nor sends it anywhere.
+
+Limits:
+- In terminals other than Terminal, iTerm2, Ghostty and Rex, XKey notices a new pane after the first key, so that key still follows the old pane. The same goes for panes inside tmux. The on/off hotkey pressed before that key also applies to the old pane.
+- A program that reads only after Enter (for example `sudo` asking for a password) keeps following the old pane until then in these cases.
+- Works only when you type with XKey, not through XKeyIM.
+
+### 13. Other features
 
 | Feature | Description |
 |---------|-------------|
@@ -306,6 +330,24 @@ cd xkey/XKey
 
 # Output: Release/XKey.app, Release/XKey.dmg
 ```
+
+`build_release.sh` needs the author's certificate. To build this fork for your own Mac you need Xcode, an Apple Development certificate and the official XKey in `/Applications`:
+
+```bash
+git clone https://github.com/hoangtrung99/xkey.git
+cd xkey
+./build_local.sh
+
+# Output: build/local/XKey.app
+```
+
+Quit XKey, then replace the app in `/Applications`:
+
+```bash
+rm -rf /Applications/XKey.app && ditto build/local/XKey.app /Applications/XKey.app
+```
+
+Open XKey and grant Accessibility again (the signature differs from the official one). A local build has no iCloud sync and no auto-update. `brew upgrade --cask xkey` replaces it with the official version.
 
 ---
 

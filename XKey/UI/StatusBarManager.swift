@@ -58,6 +58,7 @@ class StatusBarManager: ObservableObject {
         
         // Observe changes to update icon
         viewModel.$isVietnameseEnabled
+            .combineLatest(viewModel.$policyOverride)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
                 self?.updateStatusIcon()
@@ -143,6 +144,8 @@ class StatusBarManager: ObservableObject {
     
     // MARK: - Popover Toggle
     
+    var isPopoverShown: Bool { popover?.isShown == true }
+
     @objc private func togglePopover() {
         guard let popover = popover, let button = statusItem?.button else { return }
         
@@ -204,7 +207,7 @@ class StatusBarManager: ObservableObject {
         
         if menuBarIconStyle == .emoji {
             // Emoji flags render in natural color, no template image needed
-            let iconText = viewModel.isVietnameseEnabled ? "🇻🇳" : "🇬🇧"
+            let iconText = viewModel.showsVietnamese ? "🇻🇳" : "🇬🇧"
             button.image = nil
             button.imagePosition = .noImage
             button.title = ""
@@ -217,8 +220,8 @@ class StatusBarManager: ObservableObject {
         
         // Letter style (X or V) — render as template image with border
         let iconText = menuBarIconStyle == .x
-            ? (viewModel.isVietnameseEnabled ? "X" : "E")
-            : (viewModel.isVietnameseEnabled ? "V" : "E")
+            ? (viewModel.showsVietnamese ? "X" : "E")
+            : (viewModel.showsVietnamese ? "V" : "E")
         
         let attributes: [NSAttributedString.Key: Any] = [
             .font: NSFont.systemFont(ofSize: 14, weight: .semibold),

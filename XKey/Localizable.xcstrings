@@ -350,6 +350,22 @@
         }
       }
     },
+    "AI agent trong terminal": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI agents in the terminal"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "终端中的 AI 智能体"
+          }
+        }
+      }
+    },
     "AX Description:": {
       "localizations": {
         "en": {
@@ -1379,6 +1395,22 @@
         }
       }
     },
+    "Chỉ gõ tiếng Việt trong pane đang chạy AI agent": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type Vietnamese only in panes that run an AI agent"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅在运行 AI 智能体的窗格中输入越南语"
+          }
+        }
+      }
+    },
     "Chọn app": {
       "localizations": {
         "en": {
@@ -1781,6 +1813,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "可能是后台运行的 %1$@（macOS 报告为 %2$@）"
+          }
+        }
+      }
+    },
+    "Trong các terminal bên dưới, XKey xem chương trình đang chạy ở pane đang gõ: Claude Code, Codex, OpenCode, Gemini... thì bật tiếng Việt, shell và chương trình khác thì gõ không dấu. Phím tắt bật/tắt tiếng Việt chỉ đổi pane đang gõ, cho đến khi chương trình trong pane đổi.\n\nQua ssh, XKey không thấy được chương trình nên dùng Window Title Rules. Riêng Rex nhận ra cả session trên máy khác.\n\nChỉ thêm app terminal: với VS Code, Cursor..., vùng soạn thảo cũng bật/tắt tiếng Việt theo terminal. Không áp dụng khi gõ qua XKeyIM.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the terminals below, XKey looks at the program running in the pane you type in: Vietnamese is on for Claude Code, Codex, OpenCode, Gemini..., and off for the shell and other programs. The on/off hotkey changes only the pane you type in, until the program in that pane changes.\n\nXKey cannot see the program behind ssh, so Window Title Rules decide there. Rex is the exception: its sessions on other machines are recognized too.\n\nAdd terminal apps only: in VS Code, Cursor..., the editor would also turn Vietnamese on and off with the terminal. Does not apply when you type through XKeyIM."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在下列终端中，XKey 会查看当前输入窗格中运行的程序：Claude Code、Codex、OpenCode、Gemini 等会开启越南语，shell 和其他程序则关闭。开关快捷键只改变当前窗格，直到该窗格中的程序发生变化。\n\n通过 ssh 时 XKey 看不到程序，因此由窗口标题规则决定。Rex 例外：其他机器上的会话也能识别。\n\n请只添加终端应用：在 VS Code、Cursor 等应用中，编辑区也会跟随终端开关越南语。通过 XKeyIM 输入时不适用。"
+          }
+        }
+      }
+    },
+    "Thêm terminal...": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add terminal..."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加终端..."
           }
         }
       }

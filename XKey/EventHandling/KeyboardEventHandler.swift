@@ -17,7 +17,7 @@ class KeyboardEventHandler: EventTapManager.EventTapDelegate {
     var engine: VNEngine { session.engine }
     private var isVietnameseEnabled = true
     var durableVietnameseEnabled: Bool { isVietnameseEnabled }
-    private var appPolicyDecision: AppPolicyDecision = .keepCurrentLanguage
+    private(set) var appPolicyDecision: AppPolicyDecision = .keepCurrentLanguage
     /// False while the current input source is one XKey is configured off for. Kept apart
     /// from appPolicyDecision so leaving that source brings back the app's own policy,
     /// a window-title override included, instead of leaving typing blocked.

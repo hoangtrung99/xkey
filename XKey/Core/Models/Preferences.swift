@@ -153,6 +153,10 @@ struct Preferences: Codable {
     //       machine has no Vietnamese IME available.
     var remoteDesktopInjectMode: Bool = false
 
+    /// In `agentTerminals`: Vietnamese on in panes that run an AI agent, off in the others
+    var terminalAgentDetectionEnabled: Bool = true
+    var agentTerminals: [ExcludedApp] = ExcludedApp.defaultTerminals
+
     // Remote desktop target mode
     // false (default): this machine is the controller (machine A) — session tap is lazy,
     //                  activated only while a remote desktop client is frontmost.
@@ -210,6 +214,13 @@ struct ExcludedApp: Codable, Identifiable, Equatable {
         self.appName = appName
         self.appPath = appPath
     }
+
+    static let defaultTerminals = [
+        ("com.apple.Terminal", "Terminal"), ("com.googlecode.iterm2", "iTerm2"),
+        ("com.superlogical.rex", "Rex"), ("com.mitchellh.ghostty", "Ghostty"),
+        ("com.cmuxterm.app", "cmux"), ("so.stencil.tern", "tern"), ("dev.warp.Warp-Stable", "Warp"),
+        ("net.kovidgoyal.kitty", "kitty"), ("org.alacritty", "Alacritty"), ("com.github.wez.wezterm", "WezTerm")
+    ].map { ExcludedApp(bundleIdentifier: $0.0, appName: $0.1) }
 }
 
 struct Hotkey: Codable, Equatable {

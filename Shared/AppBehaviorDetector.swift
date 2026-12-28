@@ -1327,6 +1327,7 @@ class AppBehaviorDetector {
         "com.apple.Terminal",
         // Fast terminals (GPU-accelerated)
         "io.alacritty",
+        "org.alacritty",
         "com.mitchellh.ghostty",
         "net.kovidgoyal.kitty",
         "com.github.wez.wezterm",

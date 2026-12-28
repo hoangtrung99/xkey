@@ -54,6 +54,9 @@
 		107602EE2EF4E3BA00ADC084 /* InputSourceManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 107602EC2EF4E3BA00ADC084 /* InputSourceManager.swift */; };
 		1084A5462ED41EB200EA2D2A /* PreferencesViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1084A5442ED41EB200EA2D2A /* PreferencesViewModel.swift */; };
 		1084A5472ED41EB200EA2D2A /* PreferencesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1084A5432ED41EB200EA2D2A /* PreferencesView.swift */; };
+		RXAGENT20 /* TerminalAgentDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = RXAGENT10 /* TerminalAgentDetector.swift */; };
+		RXAGENT21 /* TerminalTTY.swift in Sources */ = {isa = PBXBuildFile; fileRef = RXAGENT11 /* TerminalTTY.swift */; };
+		RXAGENT22 /* RexWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = RXAGENT12 /* RexWatcher.swift */; };
 		1089F7ED2EF76F2300E833ED /* OverlayAppDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1089F7EB2EF76F2300E833ED /* OverlayAppDetector.swift */; };
 		1095C4D62EFB016B00C03826 /* VNDictionaryManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1095C4D52EFB016B00C03826 /* VNDictionaryManager.swift */; };
 		1095C4D72EFB016B00C03826 /* VNDictionaryManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1095C4D52EFB016B00C03826 /* VNDictionaryManager.swift */; };
@@ -266,6 +269,9 @@
 		107602EC2EF4E3BA00ADC084 /* InputSourceManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InputSourceManager.swift; sourceTree = "<group>"; };
 		1084A5432ED41EB200EA2D2A /* PreferencesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreferencesView.swift; sourceTree = "<group>"; };
 		1084A5442ED41EB200EA2D2A /* PreferencesViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreferencesViewModel.swift; sourceTree = "<group>"; };
+		RXAGENT10 /* TerminalAgentDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalAgentDetector.swift; sourceTree = "<group>"; };
+		RXAGENT11 /* TerminalTTY.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalTTY.swift; sourceTree = "<group>"; };
+		RXAGENT12 /* RexWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RexWatcher.swift; sourceTree = "<group>"; };
 		1089F7EB2EF76F2300E833ED /* OverlayAppDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverlayAppDetector.swift; sourceTree = "<group>"; };
 		1095C4D52EFB016B00C03826 /* VNDictionaryManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VNDictionaryManager.swift; sourceTree = "<group>"; };
 		1095C4DD2EFB02EA00C03826 /* VNEngineSpellCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VNEngineSpellCheck.swift; sourceTree = "<group>"; };
@@ -475,6 +481,9 @@
 				105B938C2F3883530018DC12 /* AXErrorExtension.swift */,
 				10333D122F11209900DDEF2E /* ForceAccessibilityManager.swift */,
 				1089F7EB2EF76F2300E833ED /* OverlayAppDetector.swift */,
+				RXAGENT10 /* TerminalAgentDetector.swift */,
+				RXAGENT11 /* TerminalTTY.swift */,
+				RXAGENT12 /* RexWatcher.swift */,
 				10FDCC1B2EF5942400B2D9AC /* InputSourceSwitcher.swift */,
 				100D2BE52EF2C72600C26B87 /* SharedSettings.swift */,
 				ICLOUDSYNC002 /* iCloudSyncManager.swift */,
@@ -1028,6 +1037,9 @@
 				STATUSBARVM001 /* StatusBarViewModel.swift in Sources */,
 				DEBUGVM001 /* DebugViewModel.swift in Sources */,
 				1089F7ED2EF76F2300E833ED /* OverlayAppDetector.swift in Sources */,
+				RXAGENT20 /* TerminalAgentDetector.swift in Sources */,
+				RXAGENT21 /* TerminalTTY.swift in Sources */,
+				RXAGENT22 /* RexWatcher.swift in Sources */,
 				DEBUGVIEW001 /* DebugView.swift in Sources */,
 				MACROVM001 /* MacroManagementViewModel.swift in Sources */,
 				CONVERTVM001 /* ConvertToolViewModel.swift in Sources */,

@@ -19,6 +19,8 @@
 
 ---
 
+> **Bản fork.** Đây là bản sửa đổi (từ 12/2026) của [xmannv/xkey](https://github.com/xmannv/xkey), thêm tính năng [nhận ra AI agent trong terminal](#12-ai-agent-trong-terminal). Bản fork không phát hành file cài sẵn: xem [cách tự build](#build-từ-mã-nguồn). Homebrew và Releases bên dưới là của bản gốc, chưa có tính năng này.
+
 ## Giới thiệu
 
 ### Tại sao XKey ra đời?
@@ -242,7 +244,29 @@ Cấu hình: **Settings → Nâng cao → Hiệu chỉnh XKey Engine theo ứng 
 
 Lưu ý: Nếu dùng Google Docs/Sheets/Slides với giao diện tiếng Việt, tiêu đề cửa sổ sẽ là "Google Tài liệu", "Google Trang tính", "Google Trang trình bày". Cần tạo thêm quy tắc với Title Pattern tương ứng.
 
-### 12. Tính năng khác
+### 12. AI agent trong terminal
+
+Trong terminal, lệnh cần gõ không dấu, còn khi trò chuyện với AI agent thì cần tiếng Việt. XKey xem chương trình đang chạy ở pane đang gõ rồi tự chọn:
+
+| Pane đang chạy | Tiếng Việt |
+|----------------|------------|
+| Claude Code, Codex, OpenCode, Gemini, Cursor CLI, Copilot CLI, Amp, Droid, Kimi, Grok... | Bật |
+| Shell, vim và chương trình khác | Tắt |
+| Không thấy được chương trình, ví dụ qua ssh | Theo Window Title Rules, không có rule khớp thì tắt |
+
+- **Bật sẵn**, nên shell trong các terminal có trong danh sách luôn gõ không dấu. Tắt tính năng hoặc sửa danh sách ở **Settings → Nâng cao → AI agent trong terminal**.
+- Có sẵn trong danh sách: Terminal, iTerm2, Rex, Ghostty, cmux, tern, Warp, kitty, Alacritty, WezTerm. Terminal khác thêm được bằng nút **Thêm terminal...**
+- **Phím tắt bật/tắt tiếng Việt** trong terminal chỉ đổi chương trình đang chạy ở pane đó: chương trình khác bắt đầu từ mặc định của nó, và quay lại chương trình cũ thì lựa chọn vẫn còn. Các app khác giữ nguyên trạng thái. Biểu tượng trên thanh menu hiện đúng trạng thái của pane.
+- **Rex**: nhận ra cả session trên máy khác.
+- macOS sẽ hỏi quyền điều khiển Terminal, iTerm2, Ghostty và Rex. XKey chỉ hỏi terminal xem tab nào đang ở phía trước, không đọc chữ trên màn hình. Nếu từ chối, Rex chỉ còn dùng được Window Title Rules và phím tắt (đổi chung cho mọi pane của Rex), các terminal khác vẫn hoạt động.
+- XKey xem tên các chương trình đang chạy. Riêng Rex, XKey đọc thêm tên tab, tiêu đề và trạng thái mà chương trình báo cho Rex, kể cả của session trên máy khác. XKey không lưu và không gửi các thông tin này đi đâu.
+
+Giới hạn:
+- Ở terminal ngoài Terminal, iTerm2, Ghostty và Rex, XKey nhận ra pane mới sau phím đầu tiên, nên phím đó còn theo pane cũ. Pane bên trong tmux cũng vậy. Phím tắt bật/tắt bấm trước phím đó cũng áp dụng cho pane cũ.
+- Chương trình chỉ đọc sau khi nhấn Enter (ví dụ `sudo` hỏi mật khẩu) thì ở các trường hợp trên vẫn theo pane cũ cho đến lúc đó.
+- Chỉ có tác dụng khi gõ bằng XKey, không áp dụng khi gõ qua XKeyIM.
+
+### 13. Tính năng khác
 
 | Tính năng | Mô tả |
 |-----------|-------|
@@ -306,6 +330,24 @@ cd xkey/XKey
 
 # Output: Release/XKey.app, Release/XKey.dmg
 ```
+
+`build_release.sh` cần chứng chỉ của tác giả. Để tự build bản fork này cho máy của bạn, cần Xcode, chứng chỉ Apple Development và bản XKey chính thức trong `/Applications`:
+
+```bash
+git clone https://github.com/hoangtrung99/xkey.git
+cd xkey
+./build_local.sh
+
+# Output: build/local/XKey.app
+```
+
+Thoát XKey rồi thay bản trong `/Applications`:
+
+```bash
+rm -rf /Applications/XKey.app && ditto build/local/XKey.app /Applications/XKey.app
+```
+
+Mở lại XKey và cấp lại quyền Accessibility (chữ ký khác bản chính thức). Bản tự build không có đồng bộ iCloud và không tự cập nhật. `brew upgrade --cask xkey` sẽ ghi đè nó bằng bản chính thức.
 
 ---
 

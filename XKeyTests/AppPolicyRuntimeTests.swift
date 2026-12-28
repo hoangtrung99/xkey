@@ -55,6 +55,115 @@ final class AppPolicyRuntimeTests: XCTestCase {
         )
     }
 
+    func testTerminalPaneOutranksWindowTitleRules() {
+        let rules = [
+            WindowTitleRule(name: "Title says agent", bundleIdPattern: "com.superlogical.rex", titlePattern: "omp",
+                            matchMode: .contains, inputMethodPolicy: .enable)
+        ]
+        func decide(_ title: String, _ pane: TerminalPane?, overlay: String? = nil) -> AppPolicyDecision {
+            var context = AppContext(bundleIdentifier: "com.superlogical.rex", windowTitle: title, overlayName: overlay)
+            context.terminalPane = pane
+            return makeRuntime(rules: rules).evaluate(context: context, currentVietnameseEnabled: true,
+                                                      preferences: snapshot())
+        }
+
+        XCTAssertEqual(decide("server", .agent), .overrideVietnamese(true))
+        XCTAssertEqual(decide("zsh ~/projects/demo", .other), .overrideVietnamese(false))
+        XCTAssertEqual(decide("omp over ssh", .unknown), .overrideVietnamese(true), "unknown leaves it to the rules")
+        XCTAssertEqual(decide("ssh", .unknown), .overrideVietnamese(false), "a terminal defaults to no diacritics")
+        XCTAssertEqual(decide("ssh", nil), .keepCurrentLanguage, "not a listed terminal")
+        XCTAssertEqual(decide("server", .other, overlay: "Spotlight"), decide("server", nil, overlay: "Spotlight"))
+    }
+
+    func testExcludedAppOutranksTerminalPane() {
+        var preferences = Preferences()
+        preferences.excludedApps = [ExcludedApp(bundleIdentifier: "com.superlogical.rex", appName: "Rex")]
+        var context = AppContext(bundleIdentifier: "com.superlogical.rex", windowTitle: "x", overlayName: nil)
+        context.terminalPane = .agent
+
+        XCTAssertEqual(
+            makeRuntime().evaluate(context: context, currentVietnameseEnabled: true, preferences: snapshot(preferences)),
+            .disableTransformation
+        )
+    }
+
+    func testVerdictOnPrograms() {
+        for agent in ["claude", "codex", "omp", "opencode", "grok", "pi", "agy", "amp", "droid", "cursor-agent", "kimi"] {
+            XCTAssertEqual(TerminalAgentDetector.verdict(programs: [agent]), .agent, agent)
+        }
+        for other in ["-zsh", "vim", "less", "node", "git"] {
+            XCTAssertEqual(TerminalAgentDetector.verdict(programs: [other]), .other, other)
+        }
+        XCTAssertEqual(TerminalAgentDetector.verdict(programs: []), .unknown)
+        for remote in ["ssh", "docker", "kubectl"] {
+            XCTAssertEqual(TerminalAgentDetector.verdict(programs: [remote]), .unknown, remote)
+        }
+        XCTAssertEqual(TerminalAgentDetector.verdict(programs: ["ssh"], apps: ["claude-code"]), .agent)
+        XCTAssertEqual(TerminalAgentDetector.verdict(programs: ["-zsh"], apps: ["claude-code"]), .other,
+                       "Claude's last report outlives it")
+    }
+
+    func testProgramNames() {
+        XCTAssertEqual(TerminalTTY.names(argv: ["/usr/local/bin/node", "--no-warnings", "/opt/homebrew/bin/gemini", "-m"]),
+                       ["node", "gemini"])
+        XCTAssertEqual(TerminalTTY.names(argv: ["vim", "claude"]), ["vim"])
+        XCTAssertEqual(TerminalTTY.names(argv: []), [])
+        XCTAssertEqual(TerminalTTY.arguments(of: getpid()), CommandLine.arguments)
+    }
+
+    func testFocusedDevice() {
+        let tmux: dev_t = 9
+        func focused(_ current: dev_t?, _ reads: [dev_t]) -> dev_t? {
+            TerminalTTY.focused(current: current, reads: reads) { $0 == tmux }
+        }
+
+        XCTAssertEqual(focused(1, [2]), 2, "another pane took the key")
+        XCTAssertEqual(focused(1, [1, 2]), 1, "a script typed into pane 2 meanwhile")
+        XCTAssertEqual(focused(1, []), 1, "a busy program has not read yet")
+        XCTAssertEqual(focused(nil, [1, 2]), 2)
+        XCTAssertEqual(focused(tmux, [tmux, 3]), 3, "tmux passed the key on")
+        XCTAssertEqual(focused(3, [tmux]), 3, "tmux read it, the program inside not yet")
+        XCTAssertEqual(focused(nil, [tmux]), tmux)
+    }
+
+    func testRexWatcherLines() {
+        XCTAssertEqual(RexWatcher.parse("pane\tblock:1\t42\tnode,node,gemini\tclaude-code\tFix login"),
+                       .pane("block:1", .init(pid: 42, programs: ["node", "node", "gemini"], apps: ["claude-code"],
+                                              title: "Fix login")))
+        XCTAssertEqual(RexWatcher.parse("pane\tblock:1\t0\t,,\t\t"),
+                       .pane("block:1", .init(pid: 0, programs: [], apps: [], title: "")))
+        XCTAssertEqual(RexWatcher.parse("session\ts\twork\tw2\tw1\tserver\tb1\tw2\tClaude\tb2"),
+                       .session("s", .init(label: "work", activeTab: "w2", tabs: [
+                           .init(id: "w1", label: "server", pane: "b1"), .init(id: "w2", label: "Claude", pane: "b2")
+                       ])))
+        XCTAssertNil(RexWatcher.parse(""))
+    }
+
+    func testRexShownTab() {
+        typealias Tab = RexWatcher.Tab
+        let shell = Tab(id: "window:01a2-bb8863f95d3d", label: "Window 63f95d3d", pane: "b1")
+        let named = Tab(id: "window:01a2-671a19cd0eb7", label: "Claude: demo", pane: "b2")
+        let unnamed = Tab(id: "window:01a2-671a00000001", label: "Window 00000001", pane: "b3")
+        let panes: [String: RexWatcher.Pane] = [
+            "b1": .init(pid: 1, programs: ["zsh"], apps: [], title: ""),
+            "b2": .init(pid: 2, programs: ["claude"], apps: [], title: "Write tests"),
+            "b3": .init(pid: 3, programs: ["claude"], apps: [], title: "Fix login")
+        ]
+        func shown(_ title: String?, active: Tab) -> Tab? {
+            RexWatcher.Session(label: "work", activeTab: active.id, tabs: [shell, named, unnamed])
+                .shownTab(windowTitle: title, panes: panes)
+        }
+
+        XCTAssertEqual(shown("Claude: demo - work", active: named), named)
+        XCTAssertEqual(shown("Claude: demo - work", active: shell), named, "a script moved the focus on the server")
+        XCTAssertEqual(shown("zsh ~ - work", active: named), shell, "the server does not know yet that the app moved on")
+        XCTAssertEqual(shown("✳ Fix login - work", active: shell), unnamed, "titled by its program")
+        XCTAssertEqual(shown("⠂ Fix login - work", active: shell), unnamed, "the sign in front is an animation")
+        XCTAssertEqual(shown("Something new - work", active: unnamed), unnamed, "the title has just changed")
+        XCTAssertNil(shown("Something new - work", active: named))
+        XCTAssertEqual(shown(nil, active: named), named)
+    }
+
     func testExcludedAppDisablesTransformation() {
         var preferences = Preferences()
         preferences.excludedApps = [

@@ -11,6 +11,9 @@ import Cocoa
 
 class StatusBarViewModel: ObservableObject {
     @Published var isVietnameseEnabled = true
+    /// What typing does in front when a terminal pane decides it; nil when the state above does.
+    @Published var policyOverride: Bool?
+    var showsVietnamese: Bool { policyOverride ?? isVietnameseEnabled }
     @Published var currentInputMethod: InputMethod = .telex
     @Published var currentCodeTable: CodeTable = .unicode
     @Published var hotkeyDisplay = "⌘⇧V"
@@ -33,6 +36,8 @@ class StatusBarViewModel: ObservableObject {
     var onOpenDebugWindow: (() -> Void)?
     var onToggleDebugWindow: (() -> Void)?  // Toggle open/close debug window
     var onRemoteDesktopTargetChanged: ((Bool) -> Void)?
+    /// Switches the terminal pane in front instead; false when no pane decides.
+    var toggleTerminalPane: (() -> Bool)?
     
     init(keyboardHandler: KeyboardEventHandler?, eventTapManager _: EventTapManager?) {
         self.keyboardHandler = keyboardHandler
@@ -107,6 +112,13 @@ class StatusBarViewModel: ObservableObject {
                 title: String(localized: "XKey đang tắt cho Input Source \"\(sourceName)\""),
                 subtitle: String(localized: "Bật lại trong Settings > Input Sources để gõ tiếng Việt.")
             )
+            return
+        }
+
+        if toggleTerminalPane?() == true {
+            if SharedSettings.shared.loadPreferences().beepOnToggle {
+                AudioManager.shared.playBeep()
+            }
             return
         }
 

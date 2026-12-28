@@ -31,7 +31,7 @@
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>XKey needs to monitor keyboard events to provide Vietnamese input method.</string>
+	<string>XKey asks your terminal which tab is in front, so that it can turn Vietnamese on for AI agents and off in the shell. It does not read the text in the terminal.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>Copyright © 2025-2026 XKey Contributors. Licensed under GPL-3.0.</string>
 	<key>NSPrincipalClass</key>

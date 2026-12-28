@@ -94,6 +94,8 @@ enum SharedSettingsKey: String {
 
     // Remote desktop injection mode
     case remoteDesktopInjectMode = "XKey.remoteDesktopInjectMode"
+    case terminalAgentDetectionEnabled = "XKey.terminalAgentDetectionEnabled"
+    case agentTerminals = "XKey.agentTerminals"
 
     // Cross-process event tap ownership and request/ack handoff barrier
     case xkeyIMTapArmed = "XKey.xkeyIMTapArmed"
@@ -396,7 +398,8 @@ class SharedSettings {
         SharedSettingsKey.translateToSourceShowPopup.rawValue: true,
         SharedSettingsKey.translateToSourceAutoHideSeconds.rawValue: 4,
         SharedSettingsKey.exclusionRulesEnabled.rawValue: true,
-        SharedSettingsKey.windowTitleRulesEnabled.rawValue: true
+        SharedSettingsKey.windowTitleRulesEnabled.rawValue: true,
+        SharedSettingsKey.terminalAgentDetectionEnabled.rawValue: true
     ]
     
     /// Cache of plist URL (computed once)
@@ -1212,6 +1215,31 @@ class SharedSettings {
         set {
             writeBool(newValue, forKey: SharedSettingsKey.remoteDesktopInjectMode.rawValue)
             notifySettingsChanged()
+        }
+    }
+
+    /// In `agentTerminals`: Vietnamese on in panes that run an AI agent, off in the others
+    var terminalAgentDetectionEnabled: Bool {
+        get { readBool(forKey: SharedSettingsKey.terminalAgentDetectionEnabled.rawValue) }
+        set {
+            writeBool(newValue, forKey: SharedSettingsKey.terminalAgentDetectionEnabled.rawValue)
+            notifySettingsChanged()
+        }
+    }
+
+    var agentTerminals: [ExcludedApp] {
+        get {
+            readData(forKey: SharedSettingsKey.agentTerminals.rawValue)
+                .flatMap { try? JSONDecoder().decode([ExcludedApp].self, from: $0) }
+                ?? ExcludedApp.defaultTerminals
+        }
+        set {
+            // Sorted: iCloud sync takes a new key order for a changed setting.
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = .sortedKeys
+            // The default list is not stored, so a later version can add terminals to it.
+            let data = newValue == ExcludedApp.defaultTerminals ? nil : try? encoder.encode(newValue)
+            mutatePlist { $0[SharedSettingsKey.agentTerminals.rawValue] = data }
         }
     }
 
@@ -2166,6 +2194,8 @@ class SharedSettings {
         }
         prefs.exclusionRulesEnabled = exclusionRulesEnabled
         prefs.remoteDesktopInjectMode = remoteDesktopInjectMode
+        prefs.terminalAgentDetectionEnabled = terminalAgentDetectionEnabled
+        prefs.agentTerminals = agentTerminals
         prefs.isRemoteDesktopTarget = isRemoteDesktopTarget
         let exclHotkeyCode = toggleExclusionHotkeyCode
         let exclHotkeyModifiers = toggleExclusionHotkeyModifiers
@@ -2337,6 +2367,8 @@ class SharedSettings {
         toggleExclusionHotkeyCode = prefs.toggleExclusionHotkey.keyCode
         toggleExclusionHotkeyModifiers = prefs.toggleExclusionHotkey.modifiers.rawValue
         remoteDesktopInjectMode = prefs.remoteDesktopInjectMode
+        terminalAgentDetectionEnabled = prefs.terminalAgentDetectionEnabled
+        agentTerminals = prefs.agentTerminals
         isRemoteDesktopTarget = prefs.isRemoteDesktopTarget
 
         // Window Title Rules toggle

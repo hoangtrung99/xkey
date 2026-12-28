@@ -54,7 +54,7 @@ struct StatusBarPopoverView: View {
                 .font(.system(size: 13, weight: .semibold))
             Spacer()
             Toggle("", isOn: Binding(
-                get: { viewModel.isVietnameseEnabled },
+                get: { viewModel.showsVietnamese },
                 set: { _ in viewModel.toggleVietnamese() }
             ))
             .toggleStyle(.switch)

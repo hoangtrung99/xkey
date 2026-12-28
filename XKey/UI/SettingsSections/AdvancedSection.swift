@@ -28,6 +28,15 @@ struct AdvancedSection: View {
     @State private var userDictAlertMessage = ""
     @State private var userDictAlertIsError = false
 
+    @State private var showTerminalPicker = false
+
+    /// The default list names terminals that this Mac may not have.
+    private var installedTerminals: [ExcludedApp] {
+        viewModel.preferences.agentTerminals.filter {
+            NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0.bundleIdentifier) != nil
+        }
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
@@ -275,6 +284,42 @@ struct AdvancedSection: View {
                             Text("Tính năng này yêu cầu macOS 13.0 trở lên")
                                 .font(.caption)
                                 .foregroundColor(.secondary)
+                        }
+                    }
+                }
+
+                SettingsGroup(title: "AI agent trong terminal") {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Toggle("Chỉ gõ tiếng Việt trong pane đang chạy AI agent",
+                               isOn: $viewModel.preferences.terminalAgentDetectionEnabled)
+
+                        Text("Trong các terminal bên dưới, XKey xem chương trình đang chạy ở pane đang gõ: Claude Code, Codex, OpenCode, Gemini... thì bật tiếng Việt, shell và chương trình khác thì gõ không dấu. Phím tắt bật/tắt tiếng Việt chỉ đổi pane đang gõ, cho đến khi chương trình trong pane đổi.\n\nQua ssh, XKey không thấy được chương trình nên dùng Window Title Rules. Riêng Rex nhận ra cả session trên máy khác.\n\nChỉ thêm app terminal: với VS Code, Cursor..., vùng soạn thảo cũng bật/tắt tiếng Việt theo terminal. Không áp dụng khi gõ qua XKeyIM.")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        VStack(alignment: .leading, spacing: 10) {
+                            ForEach(installedTerminals) { terminal in
+                                ExcludedAppRow(app: terminal) {
+                                    viewModel.preferences.agentTerminals.removeAll { $0.id == terminal.id }
+                                }
+                            }
+
+                            HStack {
+                                Button("Thêm terminal...") { showTerminalPicker = true }
+                                Spacer()
+                                Button("Khôi phục mặc định") {
+                                    viewModel.preferences.agentTerminals = ExcludedApp.defaultTerminals
+                                }
+                                .disabled(viewModel.preferences.agentTerminals == ExcludedApp.defaultTerminals)
+                            }
+                        }
+                        .disabled(!viewModel.preferences.terminalAgentDetectionEnabled)
+                    }
+                    .sheet(isPresented: $showTerminalPicker) {
+                        AppPickerView { app in
+                            guard !viewModel.preferences.agentTerminals.contains(where: { $0.id == app.id }) else { return }
+                            viewModel.preferences.agentTerminals.append(app)
                         }
                     }
                 }

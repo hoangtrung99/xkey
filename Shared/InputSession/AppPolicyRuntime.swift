@@ -1,5 +1,13 @@
 import Foundation
 
+/// What the focused pane of a terminal runs.
+enum TerminalPane {
+    case agent
+    case other
+    /// Out of sight, for example behind ssh.
+    case unknown
+}
+
 struct AppContext: Equatable {
     let bundleIdentifier: String?
     let windowTitle: String?
@@ -10,7 +18,9 @@ struct AppContext: Equatable {
     /// False for a context that only refines the app the user is already in (a focus,
     /// title, click or detection pass). Smart Switch restores an app's language when the
     /// user enters it; re-running it on every refinement would undo a change made in place.
-    let appliesSmartSwitch: Bool
+    var appliesSmartSwitch: Bool
+    /// nil when the app is not a terminal the user listed.
+    var terminalPane: TerminalPane?
 
     init(bundleIdentifier: String?,
          windowTitle: String?,
@@ -126,6 +136,12 @@ final class AppPolicyRuntime {
             return .disableTransformation
         }
 
+        // The program in the pane is a fact; a window title is only a hint about it.
+        let terminalPane = context.overlayName == nil ? context.terminalPane : nil
+        if let terminalPane, terminalPane != .unknown {
+            return .overrideVietnamese(terminalPane == .agent)
+        }
+
         if preferences.windowTitleRulesEnabled,
            let bundleIdentifier,
            let policy = context.hasResolvedWindowTitleRules
@@ -135,6 +151,11 @@ final class AppPolicyRuntime {
                    windowTitle: context.windowTitle ?? ""
                ) {
             return .overrideVietnamese(policy == .enable)
+        }
+
+        // Commands are typed without diacritics, so that is the default in a terminal.
+        if terminalPane != nil {
+            return .overrideVietnamese(false)
         }
 
         guard preferences.engineSettings.smartSwitchEnabled,
